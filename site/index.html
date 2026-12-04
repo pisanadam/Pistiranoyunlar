@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111310">
+  <meta name="description" content="Pisan oyunlarının güncel tarayıcı ve Android sürümleri. Tarayıcıda oyna, HTML veya APK dosyalarını indir.">
+  <title>Pisan Oyunlar</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/catalog.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#oyunlar">Oyunlara geç</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">✦</span>Pisan<span class="brand-secondary">Oyunlar</span></a>
+      <nav aria-label="Ana menü">
+        <a href="#oyunlar">Katalog</a>
+        <a href="https://github.com/pisanadam">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="featured">
+      <div class="hero-copy">
+        <p class="overline"><span></span> ÖNE ÇIKAN OYUN</p>
+        <h1 id="featured">POTA<span>.</span></h1>
+        <p class="hero-tagline">Bir şut daha.</p>
+        <p class="hero-summary">Topu sürükle, açını ayarla ve bırak. Salon parkesinden açık hava sahalarına uzanan bir basketbol oyunu.</p>
+        <div class="actions">
+          <a class="button primary" href="oyna/pota/index.html">Tarayıcıda oyna</a>
+          <a class="button secondary" href="oyna/pota/index.html" download="POTA.html">HTML indir</a>
+        </div>
+      </div>
+      <div class="hero-art">
+        <img class="court court-salon" src="assets/pota-salon.webp" width="600" height="1067" alt="">
+        <img class="court court-main" src="assets/pota-court.webp" width="640" height="1138" alt="POTA oyununda açık hava basketbol sahası">
+      </div>
+    </section>
+    <section class="catalog" id="oyunlar" aria-labelledby="catalog-title">
+      <div class="catalog-heading">
+        <div><h2 id="catalog-title">Oyun kataloğu</h2><p>Tarayıcı oyunları ve Android indirmeleri.</p></div>
+        <div class="filters" aria-label="Platform filtresi" hidden>
+          <button type="button" data-filter="all" aria-pressed="true">Tümü</button>
+          <button type="button" data-filter="html" aria-pressed="false">Tarayıcı</button>
+          <button type="button" data-filter="apk" aria-pressed="false">Android</button>
+        </div>
+      </div>
+      <p id="result-count" class="sr-only" role="status"></p>
+      <div class="games" id="game-list">
+        <!--CATALOG-->
+      </div>
+    </section>
+  </main>
+  <footer class="bottom">
+    <div class="wrap footer-inner">
+      <span class="brand"><span class="brand-icon" aria-hidden="true">✦</span>Pisan Oyunlar</span>
+      <a href="https://github.com/pisanadam">GitHub profili</a>
+    </div>
+  </footer>
+</body>
+</html>
