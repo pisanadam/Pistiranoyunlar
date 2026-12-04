@@ -6,10 +6,10 @@ from html import escape
 import io
 import json
 import mimetypes
-import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -18,7 +18,6 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 OWNER = "pisanadam"
 GITHUB = f"https://github.com/{OWNER}"
-API = f"https://api.github.com/repos/{OWNER}"
 RAW = f"https://raw.githubusercontent.com/{OWNER}"
 WEB_GAMES = [
     ("pota", "POTA", "Spor", "Pota", "android/app/src/main/assets/index.html",
@@ -42,22 +41,26 @@ WEB_GAMES = [
 ]
 
 
+def request(url, method="GET"):
+    return urlopen(
+        Request(url, headers={"User-Agent": "pisan-oyunlar-pages"}, method=method),
+        timeout=90,
+    )
+
+
 def read(url):
-    headers = {"User-Agent": "pisan-oyunlar-pages"}
-    token = os.getenv("GH_TOKEN")
-    if token and url.startswith(API + "/"):
-        headers["Authorization"] = f"Bearer {token}"
-    with urlopen(Request(url, headers=headers), timeout=90) as response:
+    with request(url) as response:
         return response.read()
-
-
-def api(path):
-    return json.loads(read(f"{API}/{path}"))
 
 
 @cache
 def latest_commit(repo):
-    return api(f"{repo}/commits/HEAD")["sha"]
+    listing = subprocess.check_output(
+        ["git", "ls-remote", "--exit-code", f"{GITHUB}/{repo}.git", "HEAD"],
+        text=True,
+        timeout=60,
+    )
+    return listing.split()[0]
 
 
 def source_file(repo, sha, path):
@@ -158,14 +161,14 @@ def build_android(destination):
                "apk", len(package), location, f"{GITHUB}/{repo}/blob/{sha}/{file}", filename=file)
 
     repo = "PisanKus-client-"
-    release = api(f"{repo}/releases/tags/android")
-    if release["prerelease"] or release["draft"]:
-        raise ValueError("Kararlı PisanKus Android sürümü bulunamadı")
-    assets = {asset["name"]: asset for asset in release["assets"]}
-    apk = assets["PisanKusClient-android.apk"]
-    version = json.loads(read(assets["android-version.json"]["browser_download_url"]))["versionName"]
+    release = f"{GITHUB}/{repo}/releases"
+    downloads = f"{release}/download/android"
+    apk = f"{downloads}/PisanKusClient-android.apk"
+    version = json.loads(read(f"{downloads}/android-version.json"))["versionName"]
+    with request(apk, method="HEAD") as response:
+        size = int(response.headers["Content-Length"])
     yield card("PisanKus Client", "Oyun başlatıcı", "Minecraft için Android başlatıcı.",
-               "apk", apk["size"], apk["browser_download_url"], release["html_url"], version=version)
+               "apk", size, apk, f"{release}/tag/android", version=version)
 
 
 def main():
