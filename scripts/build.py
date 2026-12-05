@@ -20,6 +20,10 @@ OWNER = "pisanadam"
 GITHUB = f"https://github.com/{OWNER}"
 RAW = f"https://raw.githubusercontent.com/{OWNER}"
 WEB_GAMES = [
+    ("yaban", "YABAN", "Hayatta kalma", "-akma-rust", "dist/index.html",
+     "Issız adada kaynak topla, alet yap ve kendi üssünü kur."),
+    ("tac-cizgisi", "Taç Çizgisi 27", "Spor", "Ta-izgisi", "dist/tac-cizgisi-erkek.html",
+     "Bir futbol kulübü seç, kadronu kur ve transferlerle sezona hazırlan."),
     ("pota", "POTA", "Spor", "Pota", "android/app/src/main/assets/index.html",
      "Farklı sahalarda, sürükle ve bırak hareketiyle basketbol oyna."),
     ("mini-saha", "Mini Saha", "Spor", "Minisaha", "public/index.html",
@@ -108,7 +112,7 @@ def format_size(size):
     return f"{value:.1f}".replace(".", ",") + f" {unit}"
 
 
-def card(title, category, description, format_name, size, download, source, play=None, filename=None, version=None):
+def card(title, category, description, format_name, size, download, source, play=None, filename=None, version=None, apk=None):
     title, category, description, download, source = map(escape, (title, category, description, download, source))
     action_label = f"{format_name.upper()} indir"
     button_style = "secondary" if play else "primary"
@@ -117,13 +121,21 @@ def card(title, category, description, format_name, size, download, source, play
     metadata = f"{format_name.upper()} · {format_size(size)}"
     if version:
         metadata += f" · {escape(version)}"
-    return f"""<article class="game" data-format="{format_name}" data-category="{category}">
+    apk_link = ""
+    apk_attribute = ""
+    if apk:
+        apk_path, apk_size = apk
+        apk_attribute = ' data-android'
+        apk_link = (f'<a class="button secondary" href="{escape(apk_path)}" download '
+                    f'aria-label="{title} APK indir ({format_size(apk_size)})">APK indir</a>')
+    return f"""<article class="game" data-format="{format_name}" data-category="{category}"{apk_attribute}>
           <div class="game-meta"><span class="category">{category}</span><span>{metadata}</span></div>
           <h3>{title}</h3>
           <p>{description}</p>
           <div class="actions">
             {play_link}
             <a class="button {button_style}" href="{download}"{download_attr} aria-label="{title} {action_label}">{action_label}</a>
+            {apk_link}
             <a class="source" href="{source}" aria-label="{title} GitHub kaynağı">Kaynak</a>
           </div>
         </article>"""
@@ -142,23 +154,34 @@ def build_game(destination, game):
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(content)
     print(f"{slug} {sha[:7]} {len(content)}")
+    apk = None
+    if slug == "yaban":
+        package = read(f"{GITHUB}/{repo}/releases/latest/download/YABAN.apk")
+        apk = publish_apk(destination, "YABAN.apk", package)
+    if slug == "tac-cizgisi":
+        package = source_file(repo, sha, "dist/tac-cizgisi.apk")
+        apk = publish_apk(destination, "tac-cizgisi.apk", package)
     return card(title, category, description, "html", len(content), location,
-                f"{GITHUB}/{repo}/blob/{sha}/{quote(path)}", play=location, filename=f"{slug}.html")
+                f"{GITHUB}/{repo}/blob/{sha}/{quote(path)}", play=location, filename=f"{slug}.html", apk=apk)
+
+
+def publish_apk(destination, filename, package):
+    with ZipFile(io.BytesIO(package)) as archive:
+        archive.getinfo("AndroidManifest.xml")
+        archive.getinfo("classes.dex")
+    location = f"indir/{filename}"
+    (destination / "indir").mkdir(exist_ok=True)
+    (destination / location).write_bytes(package)
+    return location, len(package)
 
 
 def build_android(destination):
     repo = "pisan-relay"
     sha = latest_commit(repo)
     file = "PisanLig.apk"
-    package = source_file(repo, sha, file)
-    with ZipFile(io.BytesIO(package)) as archive:
-        archive.getinfo("AndroidManifest.xml")
-        archive.getinfo("classes.dex")
-    location = f"indir/{file}"
-    (destination / "indir").mkdir()
-    (destination / location).write_bytes(package)
+    location, size = publish_apk(destination, file, source_file(repo, sha, file))
     yield card("Pisan Lig", "Oyun istemcisi", "Pisan Lig sunucusuna bağlanan Android istemcisi. Sunucu bağlantısı gerekir.",
-               "apk", len(package), location, f"{GITHUB}/{repo}/blob/{sha}/{file}", filename=file)
+               "apk", size, location, f"{GITHUB}/{repo}/blob/{sha}/{file}", filename=file)
 
     repo = "PisanKus-client-"
     release = f"{GITHUB}/{repo}/releases"

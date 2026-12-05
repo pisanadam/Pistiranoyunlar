@@ -11,9 +11,11 @@ filters.addEventListener('click', (event) => {
     button.setAttribute('aria-pressed', String(button === selected));
   }
 
+  const format = selected.dataset.filter;
   let visible = 0;
   for (const game of games) {
-    game.hidden = selected.dataset.filter !== 'all' && game.dataset.format !== selected.dataset.filter;
+    const matches = format === game.dataset.format || (format === 'apk' && game.hasAttribute('data-android'));
+    game.hidden = format !== 'all' && !matches;
     if (!game.hidden) visible += 1;
   }
 
